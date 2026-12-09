@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merry Christmas - Thiện Mỹ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1d2b4a 0%, #0b1120 75%, #060913 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .scene {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 400px);
+      height: min(84vh, 640px);
+      perspective: 1800px;
+    }
+
+    .book {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+      border-radius: 14px 22px 22px 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 215, 0, 0.25);
+      cursor: pointer;
+    }
+
+    .page.flipped {
+      transform: rotateY(-180deg);
+      pointer-events: none;
+    }
+
+    .page-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 14px 22px 22px 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 20px;
+    }
+
+    /* Bìa thiệp */
+    .cover-front {
+      background: linear-gradient(145deg, #8b1122 0%, #5c0915 60%, #3a040c 100%);
+      border: 2px solid #d4af37;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      padding: 34px 24px;
+    }
+
+    .cover-frame {
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      border-radius: 10px 18px 18px 10px;
+      pointer-events: none;
+    }
+
+    .cover-badge {
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #f6e299;
+      opacity: 0.9;
+      margin-top: 8px;
+    }
+
+    .cover-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      line-height: 1.2;
+      color: #ffdf73;
+      text-shadow: 0 2px 12px rgba(255, 215, 0, 0.35);
+      margin: 12px 0;
+    }
+
+    .cover-recipient {
+      font-size: 18px;
+      color: #ffe8eb;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .cover-ornament {
+      font-size: 56px;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.4));
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    .tap-hint {
+      font-size: 13px;
+      color: #f6e299;
+      opacity: 0.85;
+      letter-spacing: 0.5px;
+      animation: pulseOpacity 2s infinite;
+    }
+
+    /* Các trang giấy bên trong */
+    .paper-page {
+      background: linear-gradient(180deg, #fffaf2 0%, #f7eedc 100%);
+      color: #3d241c;
+      border: 1px solid #e6d5b8;
+    }
+
+    /* Trang cây thông đêm tuyết */
+    .tree-page {
+      background: radial-gradient(circle at 50% 20%, #1c315e 0%, #0d172e 70%, #070d1c 100%);
+      color: #fff;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 16px 18px;
+      position: relative;
+    }
+
+    .tree-wrapper {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .star-top {
+      position: relative;
+      font-size: 34px;
+      line-height: 1;
+      margin-bottom: 4px;
+      filter: drop-shadow(0 0 14px rgba(255, 223, 89, 0.95));
+      animation: starTwinkle 1.8s ease-in-out infinite alternate;
+    }
+
+    .santa-hat {
+      position: absolute;
+      top: -11px;
+      right: -12px;
+      font-size: 20px;
+      transform: rotate(22deg);
+    }
+
+    .tree-rows {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tree-row {
+      font-weight: 800;
+      font-size: 23px;
+      letter-spacing: 1.5px;
+      color: #fff7d6;
+      text-shadow:
+        0 0 6px #ff9d2e,
+        0 0 14px #ff6a00,
+        0 2px 4px rgba(0, 0, 0, 0.8);
+      animation: glowRow 2.4s ease-in-out infinite alternate;
+    }
+
+    .tree-trunk {
+      width: 24px;
+      height: 34px;
+      background: linear-gradient(180deg, #5c3a21 0%, #3b2312 100%);
+      border-radius: 3px;
+      margin-top: 6px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .snow-ground {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 62px;
+      background: linear-gradient(180deg, #e8f1ff 0%, #c8daf5 100%);
+      border-radius: 50% 50% 0 0 / 22px 22px 0 0;
+      z-index: 1;
+    }
+
+    .snowman-deco {
+      position: absolute;
+      bottom: 24px;
+      right: 22px;
+      font-size: 46px;
+      z-index: 3;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+    }
+
+    .gifts-deco {
+      position: absolute;
+      bottom: 20px;
+      left: 22px;
+      font-size: 32px;
+      z-index: 3;
+    }
+
+    /* Trang kỉ niệm Polaroid */
+    .memory-header {
+      text-align: center;
+      font-family: Georgia, serif;
+      font-size: 20px;
+      color: #8b1122;
+      margin-bottom: 14px;
+      font-weight: bold;
+    }
+
+    .polaroid {
+      background: #fff;
+      padding: 12px 12px 18px;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(61, 36, 28, 0.14);
+      transform: rotate(-1.5deg);
+      margin-bottom: 14px;
+    }
+
+    .polaroid:nth-child(even) {
+      transform: rotate(1.5deg);
+    }
+
+    .polaroid-art {
+      width: 100%;
+      height: 145px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .polaroid-caption {
+      text-align: center;
+      font-size: 14px;
+      color: #4a3525;
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    /* Trang thư tình */
+    .letter-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border: 1px dashed #cfa972;
+      border-radius: 12px;
+      padding: 20px 18px;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .letter-title {
+      font-family: Georgia, serif;
+      font-size: 21px;
+      color: #8b1122;
+      margin-bottom: 14px;
+    }
+
+    .letter-body {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #3d241c;
+      white-space: pre-line;
+    }
+
+    .letter-sign {
+      margin-top: 18px;
+      text-align: right;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 16px;
+      color: #8b1122;
+      font-weight: bold;
+    }
+
+    /* Trang cuối: Hộp quà mở lại được mỗi lần đọc */
+    .gift-page {
+      background: linear-gradient(160deg, #7a0e1d 0%, #470610 100%);
+      color: #fff;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      border: 2px solid #d4af37;
+    }
+
+    .gift-heading {
+      font-family: Georgia, serif;
+      font-size: 22px;
+      color: #ffdf73;
+      margin-bottom: 10px;
+    }
+
+    .gift-sub {
+      font-size: 14px;
+      color: #f8dce0;
+      margin-bottom: 26px;
+      opacity: 0.9;
+    }
+
+    .gift-box-btn {
+      width: 130px;
+      height: 130px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 223, 115, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 64px;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      animation: giftBounce 1.8s ease-in-out infinite;
+      transition: transform 0.3s ease;
+    }
+
+    .gift-box-btn:active {
+      transform: scale(0.92);
+    }
+
+    .gift-opened-card {
+      display: none;
+      background: #fffaf2;
+      color: #3d241c;
+      border: 2px solid #d4af37;
+      border-radius: 16px;
+      padding: 22px 18px;
+      width: 100%;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    .gift-opened-card.show {
+      display: block;
+    }
+
+    .voucher-tag {
+      display: inline-block;
+      background: #8b1122;
+      color: #ffdf73;
+      font-size: 11px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+    }
+
+    .voucher-title {
+      font-family: Georgia, serif;
+      font-size: 20px;
+      color: #8b1122;
+      margin-bottom: 8px;
+    }
+
+    .voucher-desc {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #4a3525;
+      margin-bottom: 14px;
+    }
+
+    .reopen-hint {
+      font-size: 12px;
+      color: #8b6f4e;
+      font-style: italic;
+    }
+
+    .page-footer {
+      margin-top: auto;
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.65;
+      padding-top: 8px;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes pulseOpacity {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes starTwinkle {
+      0% { transform: scale(0.95); }
+      100% { transform: scale(1.08); }
+    }
+
+    @keyframes glowRow {
+      0% { text-shadow: 0 0 6px #ff9d2e, 0 0 12px #ff6a00; }
+      100% { text-shadow: 0 0 10px #ffe066, 0 0 22px #ff8800; }
+    }
+
+    @keyframes giftBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-6px) rotate(-3deg); }
+      75% { transform: translateY(-6px) rotate(3deg); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="snowCanvas"></canvas>
+
+  <div class="scene" id="scene">
+    <div class="book" id="book">
+
+      <!-- TRANG 1: BÌA THIỆP -->
+      <div class="page" data-index="0" style="z-index: 5;">
+        <div class="page-face cover-front">
+          <div class="cover-frame"></div>
+          <div class="cover-badge">Special Christmas Edition</div>
+          <div>
+            <div class="cover-ornament">🎄✨</div>
+            <h1 class="cover-title">Merry<br/>Christmas</h1>
+            <p class="cover-recipient">Gửi Cún Bel thương yêu</p>
+          </div>
+          <div class="tap-hint">Chạm hoặc vuốt sang trái để mở thiệp ➔</div>
+        </div>
+      </div>
+
+      <!-- TRANG 2: CÂY THÔNG NOEL TÊN THIỆN MỸ -->
+      <div class="page" data-index="1" style="z-index: 4;">
+        <div class="page-face tree-page">
+          <div class="tree-wrapper">
+            <div class="star-top">⭐<span class="santa-hat">🎅</span></div>
+            <div class="tree-rows" id="treeRows"></div>
+            <div class="tree-trunk"></div>
+          </div>
+          <div class="gifts-deco">🎁🎁</div>
+          <div class="snowman-deco">⛄</div>
+          <div class="snow-ground"></div>
+        </div>
+      </div>
+
+      <!-- TRANG 3: KỈ NIỆM ĐÁNG NHỚ -->
+      <div class="page" data-index="2" style="z-index: 3;">
+        <div class="page-face paper-page">
+          <div class="memory-header">Những khoảnh khắc của tụi mình</div>
+          <div class="polaroid">
+            <div class="polaroid-art" style="background: linear-gradient(135deg, #fceabb 0%, #f8b500 100%);">🌙📞</div>
+            <div class="polaroid-caption">Những tối gọi điện kể nhau nghe đủ chuyện trên đời, dù xa nhưng lúc nào cũng thấy gần.</div>
+          </div>
+          <div class="polaroid">
+            <div class="polaroid-art" style="background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);">❄️🧣</div>
+            <div class="polaroid-caption">Mùa Giáng sinh này mong em luôn ấm áp, cười thật tươi và bình an mỗi ngày.</div>
+          </div>
+          <div class="page-footer">Vuốt sang trái để đọc tiếp • Vuốt phải để quay lại</div>
+        </div>
+      </div>
+
+      <!-- TRANG 4: THƯ CHÚC GIÁNG SINH -->
+      <div class="page" data-index="3" style="z-index: 2;">
+        <div class="page-face paper-page">
+          <div class="letter-box">
+            <div class="letter-title">Gửi em,</div>
+            <div class="letter-body">Giáng sinh lại về rồi. Cảm ơn em vì đã luôn ở bên cạnh, lắng nghe và làm cho những ngày bình thường của anh trở nên đặc biệt hơn rất nhiều.
+
+Dù khoảng cách có xa một chút, nhưng chỉ cần nghĩ đến ngày gặp lại là mọi mệt mỏi đều tan biến hết. Chúc công chúa của anh một mùa Noel thật nhiều niềm vui, luôn xinh đẹp và hạnh phúc nhé!</div>
+            <div class="letter-sign">Thương em rất nhiều ❤️</div>
+          </div>
+          <div class="page-footer">Còn một điều bất ngờ ở trang cuối ➔</div>
+        </div>
+      </div>
+
+      <!-- TRANG 5: HỘP QUÀ MỞ LẠI ĐƯỢC MỖI LẦN ĐỌC -->
+      <div class="page" data-index="4" style="z-index: 1;">
+        <div class="page-face gift-page">
+          <div id="giftClosedArea">
+            <h2 class="gift-heading">Quà Giáng Sinh Cho Em</h2>
+            <p class="gift-sub">Chạm vào hộp quà bên dưới để mở nhé!</p>
+            <button type="button" class="gift-box-btn" id="openGiftBtn" aria-label="Mở hộp quà">🎁</button>
+          </div>
+
+          <div class="gift-opened-card" id="giftOpenedCard">
+            <div class="voucher-tag">CHRISTMAS VOUCHER</div>
+            <h3 class="voucher-title">Một Buổi Hẹn Hò Trọn Vẹn 🥂</h3>
+            <p class="voucher-desc">
+              Có hiệu lực ngay trong lần gặp tới: bao trọn một bữa ăn ngon em thích nhất, đi dạo ngắm phố và chụp thật nhiều ảnh cùng nhau!
+            </p>
+            <div class="reopen-hint">(Chạm vào khung này nếu muốn gói quà lại)</div>
+          </div>
+
+          <div class="page-footer" style="color: #f6e299;">Vuốt sang phải để xem lại từ đầu</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // 1. Tạo cây thông Noel từ tên "Thiện Mỹ" (giữ nguyên chữ hoa T và M)
+    (function buildNameTree() {
+      const treeName = "Thiện Mỹ";
+      const container = document.getElementById("treeRows");
+      const chars = Array.from(treeName);
+      let current = "";
+      chars.forEach((ch) => {
+        current += ch;
+        if (ch === " ") return;
+        const row = document.createElement("div");
+        row.className = "tree-row";
+        row.textContent = current;
+        container.appendChild(row);
+      });
+    })();
+
+    // 2. Hiệu ứng tuyết rơi mượt mà
+    (function initSnow() {
+      const canvas = document.getElementById("snowCanvas");
+      const ctx = canvas.getContext("2d");
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const flakes = Array.from({ length: 75 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.8 + 1,
+        speedY: Math.random() * 1.1 + 0.4,
+        speedX: Math.random() * 0.6 - 0.3,
+        alpha: Math.random() * 0.6 + 0.3
+      }));
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        flakes.forEach((f) => {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX;
+
+          if (f.y > height) {
+            f.y = -5;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width) f.x = 0;
+          if (f.x < 0) f.x = width;
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // 3. Nhạc hộp nhạc Giáng sinh tự động phát khi chạm/vuốt mở thiệp (không có nút chỉnh)
+    let audioCtx = null;
+    let musicStarted = false;
+
+    function startChristmasMusic() {
+      if (musicStarted) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+
+      audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      musicStarted = true;
+
+      // Giai điệu We Wish You a Merry Christmas + Jingle Bells (tần số Hz, trường độ giây)
+      const melody = [
+        [261.63, 0.4], [349.23, 0.4], [349.23, 0.2], [392.00, 0.2], [349.23, 0.2], [329.63, 0.2],
+        [293.66, 0.4], [293.66, 0.4], [293.66, 0.4], [392.00, 0.4], [392.00, 0.2], [440.00, 0.2],
+        [392.00, 0.2], [349.23, 0.2], [329.63, 0.4], [261.63, 0.4], [261.63, 0.4], [440.00, 0.4],
+        [440.00, 0.2], [493.88, 0.2], [440.00, 0.2], [392.00, 0.2], [349.23, 0.4], [293.66, 0.4],
+        [261.63, 0.2], [261.63, 0.2], [293.66, 0.4], [392.00, 0.4], [329.63, 0.4], [349.23, 0.8],
+        // Jingle Bells
+        [329.63, 0.35], [329.63, 0.35], [329.63, 0.7],
+        [329.63, 0.35], [329.63, 0.35], [329.63, 0.7],
+        [329.63, 0.35], [392.00, 0.35], [261.63, 0.45], [293.66, 0.25], [329.63, 0.9]
+      ];
+
+      // Tạo hiệu ứng vang nhẹ ấm áp
+      const delay = audioCtx.createDelay();
+      delay.delayTime.value = 0.28;
+      const feedback = audioCtx.createGain();
+      feedback.gain.value = 0.25;
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(audioCtx.destination);
+
+      function playLoop() {
+        let time = audioCtx.currentTime + 0.05;
+        melody.forEach(([freq, dur]) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, time);
+
+          gain.gain.setValueAtTime(0.001, time);
+          gain.gain.exponentialRampToValueAtTime(0.14, time + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0008, time + dur * 1.45);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          gain.connect(delay);
+
+          osc.start(time);
+          osc.stop(time + dur * 1.5);
+          time += dur;
+        });
+
+        const totalDuration = melody.reduce((acc, item) => acc + item[1], 0);
+        setTimeout(playLoop, (totalDuration + 0.8) * 1000);
+      }
+
+      playLoop();
+    }
+
+    // 4. Điều khiển lật trang cảm ứng (vuốt trái/phải hoặc chạm)
+    const pages = Array.from(document.querySelectorAll(".page"));
+    let currentPage = 0;
+
+    function updatePages() {
+      pages.forEach((page, idx) => {
+        if (idx < currentPage) {
+          page.classList.add("flipped");
+          page.style.zIndex = idx + 1;
+        } else {
+          page.classList.remove("flipped");
+          page.style.zIndex = pages.length - idx;
+        }
+      });
+
+      // Mỗi lần rời trang cuối, reset hộp quà về trạng thái đóng để lần tới mở lại được
+      if (currentPage !== pages.length - 1) {
+        resetGiftState();
+      }
+    }
+
+    function nextPage() {
+      startChristmasMusic();
+      if (currentPage < pages.length - 1) {
+        currentPage++;
+        updatePages();
+      }
+    }
+
+    function prevPage() {
+      startChristmasMusic();
+      if (currentPage > 0) {
+        currentPage--;
+        updatePages();
+      }
+    }
+
+    // Xử lý hộp quà mở lại được mỗi lần đọc (không lưu localStorage)
+    const giftClosedArea = document.getElementById("giftClosedArea");
+    const giftOpenedCard = document.getElementById("giftOpenedCard");
+    const openGiftBtn = document.getElementById("openGiftBtn");
+
+    function resetGiftState() {
+      giftClosedArea.style.display = "block";
+      giftOpenedCard.classList.remove("show");
+    }
+
+    openGiftBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      startChristmasMusic();
+      giftClosedArea.style.display = "none";
+      giftOpenedCard.classList.add("show");
+    });
+
+    giftOpenedCard.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetGiftState();
+    });
+
+    // Bắt sự kiện vuốt cảm ứng và chạm
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const scene = document.getElementById("scene");
+
+    scene.addEventListener("touchstart", (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    scene.addEventListener("touchend", (e)
